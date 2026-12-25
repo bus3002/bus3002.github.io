@@ -706,6 +706,8 @@ function svgUri(svg){ return 'data:image/svg+xml;charset=utf-8,' + encodeURIComp
 function toneImg(kind, text, size, cls){
   const bg = kind === 'am' ? '#FFD400' : kind === 'pm' ? '#7EC8FF' : null;
   if (!bg) return null;
+  /* 큰 히어로 배지만 래스터 PNG(384x288 @3x) 사용: 삼성 인터넷 강제 다크가 큰 SVG는 반전시키지만 PNG는 건드리지 않음 */
+  if (cls === 'tone-hero') return '<img class="tone tone-hero ' + kind + '" src="badge-' + kind + '-hero.png" alt="' + esc(text) + '" draggable="false">';
   const fg = kind === 'am' ? '#1A1500' : '#04213A';
   const svg = '<svg xmlns="http://www.w3.org/2000/svg">' +
     '<rect width="100%" height="100%" fill="' + bg + '"/>' +
