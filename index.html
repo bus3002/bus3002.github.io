@@ -1,0 +1,1084 @@
+<!doctype html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#E81A26" media="(display-mode: standalone)">
+<meta name="theme-color" content="#F6F7F9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#101114" media="(prefers-color-scheme: dark)">
+<title>3002번 근무표</title>
+<style>
+:root{
+  --ground:#F6F7F9; --card:#FFFFFF; --fill:#F1F3F5;
+  --text:#111214; --quiet:#5C626B; --faint:#8F96A0;
+  --key:#111214; --on-key:#FFFFFF;
+  --sun:#C62828; --sat:#0B5FD0;
+  --am-bg:#FFD400; --am-fg:#1A1500;
+  --pm-bg:#7EC8FF; --pm-fg:#04213A;
+  --off-bg:#2B3342; --off-fg:#F2F5FA;
+  --leave-bg:#C62828; --leave-fg:#FFFFFF;
+  --purple-bg:#7B3FB8; --purple-fg:#FFFFFF;
+  --red-tag:#C62828; --amber-bg:#FFF1CC; --amber-fg:#6B4400;
+  --hero-bg:#14181F;
+  --r-card:20px; --r-in:12px;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --ground:#101114; --card:#1B1D22; --fill:rgb(255 255 255 / .07);
+    --text:#F4F5F7; --quiet:#B6BAC4; --faint:#7E8490;
+    --key:#F4F5F7; --on-key:#111214;
+    --sun:#FF7B72; --sat:#7DB8FF;
+    --off-bg:#414A5B; --off-fg:#F2F5FA;
+    --amber-bg:#3A2E12; --amber-fg:#FFD98A;
+    --red-tag:#FF8A80;
+  }
+}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none !important}
+html,body{margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{
+  background:var(--ground); color:var(--text);
+  font-family:Pretendard, system-ui, sans-serif;
+  font-variant-numeric:tabular-nums;
+  word-break:keep-all; overflow-wrap:break-word;
+  -webkit-tap-highlight-color:transparent;
+  line-height:1.4;
+}
+button{font:inherit; color:inherit; border:0; background:none; padding:0; cursor:pointer}
+button:focus-visible, select:focus-visible{outline:2px solid var(--key); outline-offset:2px}
+h1,h2,h3,p{margin:0}
+
+.app{
+  max-width:600px; margin:0 auto;
+  padding:14px 14px calc(30px + env(safe-area-inset-bottom));
+  display:flex; flex-direction:column; gap:12px;
+  min-width:0;
+}
+
+/* ---------- header ---------- */
+.top{display:flex; flex-direction:column; gap:10px}
+.head-row{display:flex; align-items:center; justify-content:space-between; gap:10px; padding:2px 2px 0}
+.head-row h1{font-size:22px; font-weight:800; letter-spacing:-.02em; line-height:1.15}
+.month-sel{
+  appearance:none; -webkit-appearance:none;
+  background:var(--fill); color:var(--text);
+  border-radius:999px; border:0;
+  height:44px; padding:0 36px 0 16px; font-size:15px; font-weight:700;
+  background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);
+  background-position:calc(100% - 19px) 19px, calc(100% - 14px) 19px;
+  background-size:5px 5px, 5px 5px; background-repeat:no-repeat;
+  min-width:0; max-width:100%;
+}
+.driver-btn{
+  display:flex; align-items:center; justify-content:space-between; gap:10px;
+  background:var(--card); border-radius:var(--r-card);
+  padding:10px 16px; min-height:64px; width:100%; text-align:left;
+  transition:transform 120ms ease-out;
+}
+.driver-btn:active{transform:scale(.98)}
+.driver-meta{display:flex; flex-direction:column; gap:1px; min-width:0}
+.driver-name{font-size:22px; font-weight:800; letter-spacing:-.01em; line-height:1.2}
+.driver-sub{font-size:13px; color:var(--quiet)}
+.driver-btn .glyph{width:22px; height:22px; color:var(--quiet); flex:none}
+.driver-btn .hint{font-size:12px; color:var(--faint); font-weight:600; margin-left:auto; padding-right:4px}
+
+/* ---------- tabs ---------- */
+.tabs{
+  display:grid; grid-template-columns:repeat(3,1fr); gap:4px;
+  background:var(--fill); border-radius:999px; padding:4px;
+  position:sticky; top:8px; z-index:20;
+}
+.tab{
+  height:46px; border-radius:999px; font-size:14.5px; font-weight:700; color:var(--quiet); white-space:nowrap;
+  display:flex; align-items:center; justify-content:center;
+  transition:transform 120ms ease-out, background-color 140ms ease-out, color 140ms ease-out;
+}
+.tab:active{transform:scale(.97)}
+.tab[aria-selected="true"]{background:var(--key); color:var(--on-key)}
+
+main{display:flex; flex-direction:column; gap:12px; min-width:0}
+section{display:flex; flex-direction:column; gap:12px; min-width:0}
+.card{background:var(--card); border-radius:var(--r-card); padding:16px; min-width:0}
+
+/* ---------- badges ---------- */
+.badge{
+  display:inline-flex; align-items:center; justify-content:center;
+  border-radius:10px; font-weight:800; letter-spacing:-.01em; white-space:nowrap;
+}
+.badge.am{background:var(--am-bg); color:var(--am-fg)}
+.badge.pm{background:var(--pm-bg); color:var(--pm-fg)}
+.badge.off{background:var(--off-bg); color:var(--off-fg)}
+.badge.leave{background:var(--leave-bg); color:var(--leave-fg)}
+.badge.purple{background:var(--purple-bg); color:var(--purple-fg)}
+
+/* ---------- hero ---------- */
+.hero{
+  border-radius:var(--r-card); overflow:hidden;
+  background:var(--hero-bg);
+  color:#FFFFFF; padding:18px 18px 16px;
+  display:flex; flex-direction:column; gap:14px;
+  position:relative;
+}
+.hero::before{content:""; position:absolute; inset:0; background:linear-gradient(180deg, rgb(10 14 20 / .18), rgb(10 14 20 / .42)); pointer-events:none}
+.hero > *{position:relative}
+.hero-head{display:flex; align-items:flex-start; justify-content:space-between; gap:10px}
+.hero-date{font-size:24px; font-weight:800; letter-spacing:-.02em; line-height:1.15}
+.hero-date .hero-wd{font-weight:700; color:rgb(255 255 255 / .78); margin-left:4px; font-size:20px}
+.hero-who{font-size:14px; color:rgb(255 255 255 / .75); margin-top:3px}
+.hero-tag{
+  background:#FFFFFF; color:#111214; font-size:13px; font-weight:800;
+  border-radius:999px; padding:4px 11px; white-space:nowrap; margin-top:3px;
+}
+.hero-main{display:flex; align-items:stretch; gap:14px}
+.hero-badge{
+  border-radius:16px; font-size:40px; font-weight:800; letter-spacing:-.02em; line-height:1;
+  min-width:128px; padding:0 18px; min-height:96px;
+  display:flex; align-items:center; justify-content:center; white-space:nowrap;
+}
+.hero-badge.purple{font-size:34px}
+.hero-badge.am{background:var(--am-bg); color:var(--am-fg)}
+.hero-badge.pm{background:var(--pm-bg); color:var(--pm-fg)}
+.hero-badge.off{background:var(--off-bg); color:var(--off-fg)}
+.hero-badge.leave{background:var(--leave-bg); color:var(--leave-fg)}
+.hero-badge.purple{background:var(--purple-bg); color:var(--purple-fg)}
+.hero-side{display:flex; flex-direction:column; justify-content:center; gap:2px; min-width:0}
+.hero-veh{font-size:20px; font-weight:800; letter-spacing:-.01em}
+.hero-seq{font-size:26px; font-weight:800; letter-spacing:-.02em; line-height:1.15}
+.hero-seq .redtag{
+  display:inline-block; vertical-align:middle; font-size:12px; font-weight:800;
+  background:#E53935; color:#FFFFFF; border-radius:999px; padding:2px 8px; margin-left:6px; letter-spacing:0;
+}
+.hero-extra{font-size:13px; color:rgb(255 255 255 / .74); margin-top:2px}
+.hero-foot{display:flex; flex-direction:column; gap:8px; background:rgb(255 255 255 / .12); border-radius:var(--r-in); padding:12px 14px}
+.hero-line{display:flex; align-items:center; gap:12px; font-size:15px}
+.hero-line .hk{color:rgb(255 255 255 / .72); font-size:13px; font-weight:600; flex:none; width:52px}
+.hero-line .hv{font-weight:700; display:flex; align-items:center; gap:6px; flex-wrap:wrap}
+.hero-line .badge{font-size:12px; padding:2px 7px; border-radius:7px}
+
+/* ---------- 3-day strip ---------- */
+.strip{display:grid; grid-template-columns:repeat(3,1fr); gap:8px}
+.tile{
+  background:var(--card); border-radius:16px; padding:10px 8px 10px;
+  display:flex; flex-direction:column; align-items:center; gap:5px;
+  min-height:96px; justify-content:center;
+  transition:transform 120ms ease-out;
+}
+.tile:active{transform:scale(.97)}
+.tile.sel{box-shadow:inset 0 0 0 2px var(--key)}
+.tile-rel{font-size:12px; font-weight:700; color:var(--quiet)}
+.tile-date{font-size:16px; font-weight:800; letter-spacing:-.01em}
+.tile-date .sun{color:var(--sun)}
+.tile-date .sat{color:var(--sat)}
+.tile .badge{font-size:14px; padding:3px 10px; border-radius:8px; min-width:48px}
+.tile-seq{font-size:12px; color:var(--quiet); font-weight:600}
+
+/* ---------- calendar ---------- */
+.cal-card{padding:14px 10px 12px}
+.cal-head{display:flex; align-items:baseline; justify-content:space-between; gap:8px; padding:0 6px 8px}
+.cal-head h2{font-size:18px; font-weight:800; letter-spacing:-.01em}
+.cal-head .cal-hint{font-size:12px; color:var(--quiet)}
+.cal-wd{display:grid; grid-template-columns:repeat(7,1fr); gap:4px; padding:0 0 4px}
+.cal-wd span{text-align:center; font-size:12px; font-weight:700; color:var(--quiet); height:22px; line-height:22px}
+.cal-wd span.sun{color:var(--sun)}
+.cal-wd span.sat{color:var(--sat)}
+.cal-grid{display:grid; grid-template-columns:repeat(7,1fr); gap:4px}
+.cal-cell{
+  min-height:66px; border-radius:12px; background:var(--fill);
+  display:flex; flex-direction:column; align-items:center; justify-content:flex-start;
+  padding:5px 2px 4px; gap:2px; position:relative;
+  transition:transform 120ms ease-out;
+}
+.cal-cell:active:not(.blank){transform:scale(.95)}
+.cal-cell.blank{background:transparent; pointer-events:none}
+.cal-cell .dnum{font-size:13px; font-weight:700; line-height:1.1; color:var(--text)}
+.cal-cell.sun .dnum{color:var(--sun)}
+.cal-cell.sat .dnum{color:var(--sat)}
+.cal-cell .badge{width:100%; font-size:14px; height:24px; border-radius:7px}
+.cal-cell .cseq{font-size:11px; font-weight:600; color:var(--quiet); line-height:1.1}
+.cal-cell.offday .cseq{color:var(--faint); font-weight:500}
+.cal-cell.sel{box-shadow:inset 0 0 0 2.5px var(--key); background:var(--card)}
+.cal-cell.sel .dnum{font-weight:800}
+.cal-cell.is-today .dnum::after{
+  content:""; display:inline-block; width:5px; height:5px; border-radius:50%;
+  background:var(--key); margin-left:3px; vertical-align:2px;
+}
+
+/* ---------- summary ---------- */
+.sum-card{padding:14px 12px}
+.sum-title{font-size:13px; font-weight:700; color:var(--quiet); padding:0 4px 8px}
+.sum-grid{display:grid; grid-template-columns:repeat(4,1fr); gap:6px}
+.sum-grid.extra{grid-template-columns:repeat(2,1fr); margin-top:8px}
+.sum-item{background:var(--fill); border-radius:var(--r-in); padding:10px 4px; display:flex; flex-direction:column; align-items:center; gap:2px; min-width:0}
+.sum-item .sv{font-size:26px; font-weight:800; letter-spacing:-.02em; line-height:1.1}
+.sum-item .sv .u{font-size:14px; font-weight:700; color:var(--quiet); margin-left:1px}
+.sum-item .sl{font-size:12px; font-weight:700; color:var(--quiet)}
+.sum-item.am .sv{color:#8A6D00}
+.sum-item.pm .sv{color:#0B5FD0}
+.sum-item.leave .sv{color:var(--red-tag)}
+.sum-item.purple .sv{color:#7B3FB8}
+@media (prefers-color-scheme: dark){
+  .sum-item.am .sv{color:#FFD400}
+  .sum-item.pm .sv{color:#7EC8FF}
+  .sum-item.purple .sv{color:#CBA6FF}
+}
+
+/* ---------- note ---------- */
+.note{
+  display:flex; gap:10px; align-items:flex-start;
+  background:var(--amber-bg); color:var(--amber-fg);
+  border-radius:var(--r-card); padding:14px 16px; font-size:13.5px; font-weight:600; line-height:1.5;
+}
+.note .glyph{width:20px; height:20px; flex:none; margin-top:1px}
+.note strong{font-weight:800}
+.note.calm{background:var(--fill); color:var(--quiet)}
+
+/* ---------- date nav (tab 2) ---------- */
+.datenav{display:flex; align-items:center; justify-content:space-between; gap:8px; background:var(--card); border-radius:var(--r-card); padding:8px}
+.navbtn{
+  width:52px; height:52px; border-radius:50%; background:var(--fill);
+  display:flex; align-items:center; justify-content:center; flex:none;
+  transition:transform 120ms ease-out, opacity 120ms;
+}
+.navbtn:active:not(:disabled){transform:scale(.94)}
+.navbtn:disabled{opacity:.32}
+.navbtn .glyph{width:24px; height:24px}
+.datenav-mid{display:flex; flex-direction:column; align-items:center; gap:1px; min-width:0}
+.datenav-date{font-size:21px; font-weight:800; letter-spacing:-.02em; line-height:1.2}
+.datenav-sub{font-size:12px; color:var(--quiet); font-weight:600}
+
+.grp + .grp{margin-top:12px}
+.group-head{display:flex; align-items:center; gap:8px; padding:4px 4px 6px}
+.group-head h2{font-size:16px; font-weight:800}
+.group-head .gcount{font-size:13px; color:var(--quiet); font-weight:700}
+.group-head .dot{width:10px; height:10px; border-radius:3px; flex:none}
+.dot.am{background:var(--am-bg)}
+.dot.pm{background:var(--pm-bg)}
+.dot.off{background:var(--off-bg)}
+.dot.leave{background:var(--leave-bg)}
+.dot.purple{background:var(--purple-bg)}
+
+.rows{display:flex; flex-direction:column}
+.row{
+  display:flex; align-items:center; gap:12px;
+  min-height:56px; padding:8px 10px; border-radius:14px;
+  background:var(--fill); margin-bottom:6px;
+}
+.row:last-child{margin-bottom:0}
+.row .rseq{
+  width:36px; height:36px; border-radius:10px; flex:none;
+  display:flex; align-items:center; justify-content:center;
+  font-size:17px; font-weight:800;
+}
+.row .rseq.am{background:var(--am-bg); color:var(--am-fg)}
+.row .rseq.pm{background:var(--pm-bg); color:var(--pm-fg)}
+.row .rseq.off{background:var(--off-bg); color:var(--off-fg); font-size:14px}
+.row .rseq.leave{background:var(--leave-bg); color:var(--leave-fg); font-size:14px}
+.row .rseq.purple{background:var(--purple-bg); color:var(--purple-fg)}
+.row .rmain{display:flex; flex-direction:column; min-width:0; flex:1}
+.row .rname{font-size:17px; font-weight:800; letter-spacing:-.01em; line-height:1.25}
+.row .rsub{font-size:12.5px; color:var(--quiet); font-weight:600}
+.row .rtag{font-size:12px; font-weight:800; border-radius:999px; padding:4px 10px; background:var(--card); color:var(--quiet); white-space:nowrap}
+.row .rtag.me{background:var(--on-key); color:var(--key)}
+.row .rtag.red{background:var(--leave-bg); color:#FFFFFF}
+.row.hl{background:var(--key); color:var(--on-key)}
+.row.hl .rsub{color:inherit; opacity:.78}
+.row.hl .rseq{box-shadow:0 0 0 2px var(--on-key)}
+
+/* ---------- compare ---------- */
+.cmp-people{display:grid; grid-template-columns:1fr 1fr; gap:8px}
+.cp{
+  background:var(--fill); border-radius:var(--r-in); padding:12px;
+  display:flex; flex-direction:column; gap:4px; align-items:flex-start; text-align:left; min-width:0; width:100%;
+}
+.cp .cp-role{font-size:12px; font-weight:700; color:var(--quiet)}
+.cp .cp-name{font-size:19px; font-weight:800; letter-spacing:-.01em; line-height:1.2}
+.cp .cp-nums{font-size:12.5px; color:var(--quiet); font-weight:600}
+button.cp{transition:transform 120ms ease-out}
+button.cp:active{transform:scale(.97)}
+button.cp .cp-edit{font-size:12px; font-weight:800; color:var(--key); display:flex; align-items:center; gap:4px; margin-top:2px}
+button.cp .cp-edit .glyph{width:14px; height:14px}
+.cmp-facts{display:flex; flex-wrap:wrap; gap:6px; margin-top:10px}
+.cmp-facts span{font-size:12.5px; font-weight:700; color:var(--quiet); background:var(--fill); border-radius:999px; padding:5px 11px}
+.cmp-list{padding:8px 10px}
+.cmp-row{
+  display:grid; grid-template-columns:58px 1fr 1fr; align-items:center; gap:6px;
+  min-height:48px; padding:2px 0;
+}
+.cmp-row + .cmp-row{border-top:0}
+.cmp-date{font-size:14px; font-weight:700; color:var(--text); line-height:1.15}
+.cmp-date small{display:block; font-size:11.5px; font-weight:600; color:var(--quiet)}
+.cmp-date.sun{color:var(--sun)} .cmp-date.sat{color:var(--sat)}
+.cmp-date.sun small{color:var(--sun)} .cmp-date.sat small{color:var(--sat)}
+.cmp-date.today small{color:var(--key); font-weight:800}
+.cmp-cell{display:flex; align-items:center; gap:6px; min-width:0}
+.cmp-cell .badge{font-size:14px; padding:4px 0; min-width:52px}
+.cmp-cell .cseq{font-size:12px; font-weight:600; color:var(--quiet); white-space:nowrap}
+
+/* ---------- sheet ---------- */
+.sheet-backdrop{position:fixed; inset:0; background:rgb(0 0 0 / .45); z-index:60}
+.sheet{
+  position:fixed; left:0; right:0; bottom:0; z-index:61;
+  background:var(--card); border-radius:24px 24px 0 0;
+  max-height:86svh; display:flex; flex-direction:column;
+  box-shadow:0 -8px 28px rgb(0 0 0 / .22);
+  padding-bottom:env(safe-area-inset-bottom);
+}
+.sheet-head{display:flex; align-items:center; justify-content:space-between; padding:14px 16px 8px; gap:8px}
+.sheet-head h2{font-size:19px; font-weight:800}
+.icon-btn{width:44px; height:44px; border-radius:50%; background:var(--fill); display:flex; align-items:center; justify-content:center; flex:none}
+.icon-btn:active{transform:scale(.94)}
+.icon-btn .glyph{width:20px; height:20px}
+.sheet-body{overflow:auto; padding:2px 14px 18px; display:flex; flex-direction:column; gap:6px}
+.grp-title{font-size:13px; font-weight:700; color:var(--quiet); padding:8px 4px 4px}
+.pick-grid{display:grid; grid-template-columns:1fr 1fr; gap:6px}
+.pick{
+  display:flex; flex-direction:column; align-items:flex-start; gap:1px;
+  background:var(--fill); border-radius:12px; padding:9px 12px; min-height:52px; text-align:left; min-width:0; width:100%;
+  transition:transform 120ms ease-out;
+}
+.pick:active{transform:scale(.97)}
+.pick .pn{font-size:16px; font-weight:800; letter-spacing:-.01em; display:flex; align-items:center; gap:6px; flex-wrap:wrap}
+.pick .ps{font-size:12px; color:var(--quiet); font-weight:600}
+.pick .ptag{font-size:11px; font-weight:800; border-radius:999px; padding:2px 7px; background:var(--card); color:var(--quiet)}
+.pick .ptag.me{background:var(--key); color:var(--on-key)}
+.pick .ptag.pair{background:#7B3FB8; color:#fff}
+.pick[aria-pressed="true"]{background:var(--key); color:var(--on-key)}
+.pick[aria-pressed="true"] .ps{color:inherit; opacity:.78}
+.pick[aria-pressed="true"] .ptag{background:var(--on-key); color:var(--key)}
+
+.glyph{width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; display:block}
+
+@media (min-width:900px){
+  .app{max-width:680px; padding-top:22px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="head-row">
+      <h1>3002번 근무표</h1>
+      <select class="month-sel" id="monthSel" aria-label="월 선택" hidden></select>
+    </div>
+    <button type="button" class="driver-btn" id="driverBtn" aria-haspopup="dialog">
+      <span class="driver-meta">
+        <span class="driver-name" id="hdrName">김동규</span>
+        <span class="driver-sub" id="hdrSub">고정배차 · 차량 5387</span>
+      </span>
+      <span class="hint">기사 변경</span>
+      <svg class="glyph" aria-hidden="true"><use href="#glyph-chevron-down"></use></svg>
+    </button>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="화면 선택">
+    <button type="button" class="tab" role="tab" id="tabBtn-mine" data-tab="mine" aria-selected="true" aria-controls="tab-mine">내 근무</button>
+    <button type="button" class="tab" role="tab" id="tabBtn-all" data-tab="all" aria-selected="false" aria-controls="tab-all">오늘 전체</button>
+    <button type="button" class="tab" role="tab" id="tabBtn-compare" data-tab="compare" aria-selected="false" aria-controls="tab-compare">짝꿍·월간 비교</button>
+  </nav>
+
+  <main>
+    <!-- 탭 1: 내 근무 -->
+    <section id="tab-mine" role="tabpanel" aria-labelledby="tabBtn-mine">
+      <article class="hero" id="hero" aria-live="polite"></article>
+      <div class="strip" id="strip"></div>
+      <article class="card cal-card">
+        <div class="cal-head">
+          <h2 id="calTitle">2027년 1월</h2>
+          <span class="cal-hint">날짜를 누르면 위 카드가 바뀝니다</span>
+        </div>
+        <div class="cal-wd" id="calWd"></div>
+        <div class="cal-grid" id="cal"></div>
+      </article>
+      <article class="card sum-card" id="sumCard"></article>
+      <div class="note" id="spNote">
+        <svg class="glyph" aria-hidden="true"><use href="#glyph-info"></use></svg>
+        <span id="spNoteText"></span>
+      </div>
+    </section>
+
+    <!-- 탭 2: 오늘 전체 -->
+    <section id="tab-all" role="tabpanel" aria-labelledby="tabBtn-all" hidden>
+      <div class="datenav">
+        <button type="button" class="navbtn" id="prevDay" aria-label="전날"><svg class="glyph" aria-hidden="true"><use href="#glyph-chevron-left"></use></svg></button>
+        <div class="datenav-mid">
+          <div class="datenav-date" id="allDate">1월 1일 (금)</div>
+          <div class="datenav-sub" id="allSub"></div>
+        </div>
+        <button type="button" class="navbtn" id="nextDay" aria-label="다음날"><svg class="glyph" aria-hidden="true"><use href="#glyph-chevron-right"></use></svg></button>
+      </div>
+      <div id="allGroups"></div>
+    </section>
+
+    <!-- 탭 3: 짝꿍/월간 비교 -->
+    <section id="tab-compare" role="tabpanel" aria-labelledby="tabBtn-compare" hidden>
+      <article class="card" id="cmpTop"></article>
+      <article class="card cmp-list" id="cmpListCard"></article>
+    </section>
+  </main>
+</div>
+
+<!-- 기사 선택 시트 -->
+<div class="sheet-backdrop" id="sheetBackdrop" hidden></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" hidden>
+  <div class="sheet-head">
+    <h2 id="sheetTitle">기사 선택</h2>
+    <button type="button" class="icon-btn" id="sheetClose" aria-label="닫기"><svg class="glyph" aria-hidden="true"><use href="#glyph-x"></use></svg></button>
+  </div>
+  <div class="sheet-body" id="sheetBody"></div>
+</div>
+
+<!-- 앱이 주는 아이콘 글리프(오프라인·보기 링크에서도 보이도록 같은 이름의 심볼을 함께 둔다) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="glyph-chevron-down" viewBox="0 0 24 24"><path d="M5.5 9.5 12 16l6.5-6.5"/></symbol>
+  <symbol id="glyph-chevron-left" viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5"/></symbol>
+  <symbol id="glyph-chevron-right" viewBox="0 0 24 24"><path d="M9.5 5.5 16 12l-6.5 6.5"/></symbol>
+  <symbol id="glyph-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="glyph-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5"/><circle cx="12" cy="7.8" r=".9" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="glyph-pencil" viewBox="0 0 24 24"><path d="M4.5 19.5l1-4.5L16 4.5l3.5 3.5L9 18.5l-4.5 1z"/><path d="M13.5 7 17 10.5"/></symbol>
+</svg>
+
+<script>
+/* =====================================================================
+   3002번 근무표 — 2027년 1월 (21명: 고정배차 14 + SP 예비 7)
+   데이터 구조: MONTHS 배열. 다음 달 사진이 오면 MONTHS에 항목을 하나 더
+   추가하면 달 선택 드롭다운이 자동으로 생긴다.
+   drivers[i].p : 31일 근무 문자열
+      A=오전  B=오후  D=휴무(진회색 칸)  W=휴무(흰 칸)  L=연차(빨강)  1/2=보라 칸 값
+   drivers[i].s : 31일 배차 순번 문자열 (0=표시 없음)
+   drivers[i].red : 배차 순번이 빨간 칸인 날짜(1~31)
+   ===================================================================== */
+const MONTHS = [{"key":"2027-01","title":"2027년 1월 3002번","year":2027,"month":1,"days":31,"note":"SP(예비포함) 운전자는 1주 단위 확정배차이며 내주 배차는 변동될 수 있으니 매주 배차를 확인하세요.","drivers":[{"id":"d01","name":"유성선","group":"fixed","vehicle":"5467","vseq":1,"crew":1,"note":"연차(7~10)","p":"AAAAWDLLLLBWDAAAAAWDBBBBBWDAAAA","s":"3456712345671234567123456712345","red":[],"total":[13,6,19]},{"id":"d02","name":"이호승","group":"fixed","vehicle":"5467","vseq":1,"crew":2,"note":"","p":"BBBBWDAAAAAWDBBBBBWDAAAAAWDBBBB","s":"3456712345671234567123456712345","red":[],"total":[10,13,23]},{"id":"d03","name":"오범석","group":"fixed","vehicle":"5478","vseq":2,"crew":3,"note":"","p":"AAAAAWDBBBBBWDAAAAAWDBBBBBWDAAA","s":"4567123456712345671234567123456","red":[],"total":[13,10,23]},{"id":"d04","name":"이승후","group":"fixed","vehicle":"5478","vseq":2,"crew":4,"note":"","p":"BBBBBWDAAAAAWDBBBBBWDAAAAAWDBBB","s":"4567123456712345671234567123456","red":[],"total":[10,13,23]},{"id":"d05","name":"김현문B","group":"fixed","vehicle":"5387","vseq":3,"crew":5,"note":"","p":"BBBBBBWDAAAAAWDBBBBBWDAAAAAWDBB","s":"5671234567123456712345671234567","red":[],"total":[10,13,23]},{"id":"d06","name":"김동규","group":"fixed","vehicle":"5387","vseq":3,"crew":6,"note":"","p":"AAAAAAWDBBBBBWDAAAAAWDBBBBBWDAA","s":"5671234567123456712345671234567","red":[],"total":[13,10,23]},{"id":"d07","name":"백미화","group":"fixed","vehicle":"5702","vseq":4,"crew":7,"note":"","p":"DBBBBBBWDAAAAAWDBBBBBWDAAAAAWDB","s":"6712345671234567123456712345671","red":[],"total":[10,12,22]},{"id":"d08","name":"노현균","group":"fixed","vehicle":"5702","vseq":4,"crew":8,"note":"","p":"DAAAAAAWDBBBBBWDAAAAAWDBBBBBWDA","s":"6712345671234567123456712345671","red":[],"total":[12,10,22]},{"id":"d09","name":"김재완","group":"fixed","vehicle":"5925","vseq":5,"crew":9,"note":"","p":"WDDBBBBBBDAAAAAWDBBBBBWDAAAAAWD","s":"7123456742345671234567123456712","red":[9],"total":[10,11,21]},{"id":"d10","name":"최영무","group":"fixed","vehicle":"5925","vseq":5,"crew":10,"note":"","p":"WDDAAAAAWDBBBBBWDAAAAAWDBBBBBWD","s":"7123456712345671234567123456712","red":[],"total":[10,10,20]},{"id":"d11","name":"신경선","group":"fixed","vehicle":"3700","vseq":6,"crew":11,"note":"","p":"AWWDBBBBBWDAAAAAWDBBBBBWDAAAAAW","s":"1234567123456712345671234567123","red":[],"total":[11,10,21]},{"id":"d12","name":"한근웅","group":"fixed","vehicle":"3700","vseq":6,"crew":12,"note":"","p":"BWWDAAAAAWDBBBBBWDAAAAAWDBBBBBW","s":"1234567123456712345671234567123","red":[],"total":[10,11,21]},{"id":"d13","name":"조준영","group":"fixed","vehicle":"5479","vseq":7,"crew":13,"note":"","p":"BBBWDAAAAAWDBBBBBWDAAAAAWDBBBBB","s":"2345671234567123456712345671234","red":[],"total":[10,13,23]},{"id":"d14","name":"우나경","group":"fixed","vehicle":"5479","vseq":7,"crew":14,"note":"","p":"AAAWDBBBBBWDAAAAAWDBBBBBWDAAAAA","s":"2345671234567123456712345671234","red":[],"total":[13,10,23]},{"id":"d15","name":"김낙현","group":"sp","vehicle":"SP-1","vseq":null,"crew":27,"note":"","p":"BWWDAAAAABDBBBBBWDAAAAAWDBBBBBW","s":"6000714675061361006135700724570","red":[10],"total":[10,12,22]},{"id":"d16","name":"이종현","group":"sp","vehicle":"SP-2","vseq":null,"crew":28,"note":"","p":"BBBBWDAAAAAWDBBBBBWDAAAAAWDBBBB","s":"7124003512400457240046135003612","red":[],"total":[10,13,23]},{"id":"d17","name":"임동완","group":"sp","vehicle":"SP-3","vseq":null,"crew":29,"note":"","p":"DBBBBBBWDAAAAAWDBBBBBWDAAAAAWDB","s":"0235713003571400357240024613003","red":[],"total":[10,12,22]},{"id":"d18","name":"김은기","group":"sp","vehicle":"SP-4","vseq":null,"crew":30,"note":"","p":"AAAAAAWBBBBBBWDAAAAAWDBBBBBWDAA","s":"7124620313472001357200725610072","red":[8],"total":[13,11,24]},{"id":"d19","name":"이승현","group":"sp","vehicle":"SP-5","vseq":null,"crew":31,"note":"","p":"AWWDBBBBBWDAAAAAWDBBBBBWDAAAAAW","s":"6000624570062367006136100724510","red":[],"total":[11,10,21]},{"id":"d20","name":"박수한","group":"sp","vehicle":"3008","vseq":null,"crew":32,"note":"","p":"11AAWDBB2BBWDWA1AAWDWB2BBWDWA1A","s":"0035002602500050240005034000603","red":[7],"total":[7,7,14]},{"id":"d21","name":"손원준","group":"sp","vehicle":"3008","vseq":null,"crew":33,"note":"","p":"1AWWWWWWWWWWWWWWWWWWWWWWWWWWWWW","s":"0200000000000000000000000000000","red":[],"total":[1,0,1]}]}];
+
+const WD = ['일','월','화','수','목','금','토'];
+const LS_DRIVER = 'b3002.driver';
+const LS_COMPARE = 'b3002.compare';
+const DEFAULT_DRIVER = 'd06'; /* 김동규 */
+
+/* 기기별 저장소: URL 해시 > 쿠키 > IndexedDB(비동기) > localStorage > 기본값
+   보기 전용 링크에서 localStorage가 매번 공유 스냅샷값으로 되돌아가는 문제를 막는다. */
+const COOKIE_DRIVER = 'b3002_drv';
+const COOKIE_COMPARE = 'b3002_cmp';
+const COOKIE_MAXAGE = 31536000; /* 1년 */
+const IDB_NAME = 'b3002_prefs';
+const IDB_STORE = 'kv';
+const userPicked = { driver: false, compare: false }; /* 사용자가 직접 고른 뒤에는 늦게 도착한 IndexedDB 값이 덮어쓰지 않는다 */
+
+const state = { m: 0, driver: DEFAULT_DRIVER, compare: null, date: 1, tab: 'mine', sheet: null };
+
+/* ---------- storage helpers ---------- */
+function sget(store, k){ try { return store.getItem(k); } catch (e) { return null; } }
+function sset(store, k, v){ try { store.setItem(k, v); } catch (e) {} }
+
+function cookieGet(name){
+  try {
+    const parts = String(document.cookie || '').split(';');
+    for (let i = 0; i < parts.length; i++){
+      const p = parts[i].replace(/^\s+/, '');
+      const eq = p.indexOf('=');
+      if (eq < 0) continue;
+      if (p.slice(0, eq) === name){
+        const raw = p.slice(eq + 1);
+        try { return decodeURIComponent(raw); } catch (e) { return raw; }
+      }
+    }
+  } catch (e) {}
+  return null;
+}
+function cookieSet(name, val){
+  try {
+    document.cookie = name + '=' + encodeURIComponent(val) + '; max-age=' + COOKIE_MAXAGE + '; path=/; SameSite=Lax';
+  } catch (e) {}
+}
+function hashParams(){
+  const out = {};
+  try {
+    const h = String(location.hash || '').replace(/^#/, '');
+    if (!h) return out;
+    h.split('&').forEach(function(pair){
+      if (!pair) return;
+      const eq = pair.indexOf('=');
+      if (eq < 0) return;
+      let k = pair.slice(0, eq);
+      try { k = decodeURIComponent(k); } catch (e) {}
+      let v = pair.slice(eq + 1);
+      try { v = decodeURIComponent(v); } catch (e) {}
+      if (k) out[k] = v;
+    });
+  } catch (e) {}
+  return out;
+}
+function hashGet(key){
+  const p = hashParams();
+  const v = p[key];
+  return typeof v === 'string' ? v : null;
+}
+function writeHashPrefs(){
+  try {
+    const p = hashParams();
+    if (driverById(state.driver)) p.d = state.driver;
+    if (driverById(state.compare)) p.c = state.compare;
+    const keys = ['d', 'c'];
+    Object.keys(p).forEach(function(k){ if (k !== 'd' && k !== 'c') keys.push(k); });
+    const parts = [];
+    keys.forEach(function(k){
+      if (p[k] !== undefined && p[k] !== null && p[k] !== '') parts.push(encodeURIComponent(k) + '=' + encodeURIComponent(p[k]));
+    });
+    const hash = '#' + parts.join('&');
+    try {
+      history.replaceState(null, '', hash);
+    } catch (e) {
+      try { location.hash = hash; } catch (e2) {}
+    }
+  } catch (e) {}
+}
+
+let idbConn = null;
+function idbOpen(){
+  if (idbConn) return idbConn;
+  idbConn = new Promise(function(resolve, reject){
+    try {
+      const factory = window.indexedDB;
+      if (!factory) { reject(new Error('no indexedDB')); return; }
+      const req = factory.open(IDB_NAME, 1);
+      req.onupgradeneeded = function(){
+        try {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(IDB_STORE)) db.createObjectStore(IDB_STORE);
+        } catch (e) {}
+      };
+      req.onsuccess = function(){ resolve(req.result); };
+      req.onerror = function(){ reject(req.error || new Error('idb open failed')); };
+      req.onblocked = function(){ reject(new Error('idb blocked')); };
+    } catch (e) { reject(e); }
+  });
+  return idbConn;
+}
+function idbGet(key){
+  return idbOpen().then(function(db){
+    return new Promise(function(resolve, reject){
+      try {
+        const tx = db.transaction(IDB_STORE, 'readonly');
+        const req = tx.objectStore(IDB_STORE).get(key);
+        req.onsuccess = function(){ resolve(req.result == null ? null : req.result); };
+        req.onerror = function(){ reject(req.error || new Error('idb get failed')); };
+      } catch (e) { reject(e); }
+    });
+  }).catch(function(){ return null; });
+}
+function idbSet(key, val){
+  return idbOpen().then(function(db){
+    return new Promise(function(resolve, reject){
+      try {
+        const tx = db.transaction(IDB_STORE, 'readwrite');
+        tx.objectStore(IDB_STORE).put(val, key);
+        tx.oncomplete = function(){ resolve(true); };
+        tx.onerror = function(){ reject(tx.error || new Error('idb put failed')); };
+        tx.onabort = function(){ reject(tx.error || new Error('idb abort')); };
+      } catch (e) { reject(e); }
+    });
+  }).catch(function(){ return false; });
+}
+
+/* 사용자가 기사 시트에서 직접 고른 순간에만 네 곳 모두에 저장한다(초기화 때는 쓰지 않는다). */
+function persistPrefs(){
+  sset(localStorage, LS_DRIVER, state.driver);
+  if (driverById(state.compare)) sset(localStorage, LS_COMPARE, state.compare);
+  cookieSet(COOKIE_DRIVER, state.driver);
+  if (driverById(state.compare)) cookieSet(COOKIE_COMPARE, state.compare);
+  writeHashPrefs();
+  idbSet('driver', state.driver);
+  if (driverById(state.compare)) idbSet('compare', state.compare);
+}
+
+/* IndexedDB는 비동기라서 해시·쿠키에 기기 저장값이 없을 때만, 그리고 사용자가 직접 바꾸기 전에만 적용한다. */
+function restoreFromIdb(){
+  Promise.all([idbGet('driver'), idbGet('compare')]).then(function(res){
+    const dv = res[0], cv = res[1];
+    let changed = false;
+    const hd = hashGet('d'), cd = cookieGet(COOKIE_DRIVER);
+    const devDriver = (!!driverById(hd)) || (!!driverById(cd));
+    if (!userPicked.driver && !devDriver && typeof dv === 'string' && driverById(dv) && dv !== state.driver){
+      const prev = curDriver(), prevMate = mateOf(prev);
+      const followMate = !!(prevMate && state.compare === prevMate.id);
+      state.driver = dv;
+      changed = true;
+      const cur = curDriver(), mate = mateOf(cur);
+      if (followMate || state.compare === state.driver || !driverById(state.compare)){
+        state.compare = mate ? mate.id : (month().drivers.find(function(d){ return d.id !== state.driver; }) || cur).id;
+      }
+    }
+    const hc = hashGet('c'), cc = cookieGet(COOKIE_COMPARE);
+    const devCompare = (!!driverById(hc) && hc !== state.driver) || (!!driverById(cc) && cc !== state.driver);
+    if (!userPicked.compare && !userPicked.driver && !devCompare && typeof cv === 'string' && driverById(cv) && cv !== state.driver && cv !== state.compare){
+      state.compare = cv;
+      changed = true;
+    }
+    if (changed){
+      renderHeader();
+      renderMain();
+    }
+  }).catch(function(){});
+}
+
+function month(){ return MONTHS[state.m]; }
+function driverById(id){ return month().drivers.find(d => d.id === id) || null; }
+function driverByName(n){ return month().drivers.find(d => d.name === n) || null; }
+function curDriver(){ return driverById(state.driver) || month().drivers[0]; }
+function compareDriver(){ return driverById(state.compare) || curDriver(); }
+function mateOf(dr){
+  if (!dr) return null;
+  if (!/^\d+$/.test(dr.vehicle)) return null;
+  return month().drivers.find(d => d.id !== dr.id && d.vehicle === dr.vehicle) || null;
+}
+function wdOf(day){
+  const m = month();
+  return new Date(m.year, m.month - 1, day).getDay();
+}
+function todayInMonth(){
+  const m = month(), now = new Date();
+  if (now.getFullYear() === m.year && now.getMonth() + 1 === m.month) return now.getDate();
+  return 0;
+}
+function dateLabel(day){ const m = month(); return m.month + '월 ' + day + '일'; }
+function wdName(day){ return WD[wdOf(day)] + '요일'; }
+function wdShort(day){ return WD[wdOf(day)]; }
+
+const KIND = {
+  A: { k: 'am', t: '오전' },
+  B: { k: 'pm', t: '오후' },
+  D: { k: 'off', t: '휴무' },
+  W: { k: 'off', t: '휴무' },
+  L: { k: 'leave', t: '연차' },
+  '1': { k: 'purple', t: '1' },
+  '2': { k: 'purple', t: '2' }
+};
+function dayInfo(dr, day){
+  const ch = dr.p[day - 1];
+  const k = KIND[ch] || KIND.W;
+  const seq = parseInt(dr.s[day - 1], 10) || 0;
+  return {
+    ch, kind: k.k, text: k.t, seq,
+    red: (dr.red || []).indexOf(day) >= 0,
+    work: ch === 'A' || ch === 'B',
+    purple: ch === '1' || ch === '2'
+  };
+}
+function totals(dr){
+  let am = 0, pm = 0, off = 0, leave = 0, purple = 0;
+  for (const ch of dr.p){
+    if (ch === 'A') am++; else if (ch === 'B') pm++;
+    else if (ch === 'L') leave++; else if (ch === '1' || ch === '2') purple++;
+    else off++;
+  }
+  return { am, pm, off, leave, purple, work: am + pm };
+}
+function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+/* ---------- init ---------- */
+function initState(){
+  const m = month();
+  /* 불러오기 우선순위: 1) URL 해시  2) 쿠키  3) IndexedDB(restoreFromIdb에서 비동기 반영)  4) localStorage  5) 기본값 */
+  let id = (userPicked.driver && driverById(state.driver)) ? state.driver : null;
+  if (!driverById(id)) id = hashGet('d');
+  if (!driverById(id)) id = cookieGet(COOKIE_DRIVER);
+  if (!driverById(id)) id = sget(localStorage, LS_DRIVER);
+  if (!driverById(id)) id = driverById(DEFAULT_DRIVER) ? DEFAULT_DRIVER : m.drivers[0].id;
+  state.driver = id;
+  const cur = curDriver();
+  const mate = mateOf(cur);
+  let cid = (userPicked.compare && driverById(state.compare) && state.compare !== id) ? state.compare : null;
+  if (!driverById(cid) || cid === id) cid = hashGet('c');
+  if (!driverById(cid) || cid === id) cid = cookieGet(COOKIE_COMPARE);
+  if (!driverById(cid) || cid === id) cid = sget(localStorage, LS_COMPARE);
+  if (!driverById(cid) || cid === id) cid = mate ? mate.id : (m.drivers.find(d => d.id !== id) || cur).id;
+  state.compare = cid;
+  const today = todayInMonth();
+  let d = parseInt(sget(sessionStorage, 'b3002.date.' + m.key), 10);
+  if (!(d >= 1 && d <= m.days)) d = today || 1;
+  state.date = d;
+  const t = sget(sessionStorage, 'b3002.tab');
+  state.tab = (t === 'all' || t === 'compare' || t === 'mine') ? t : 'mine';
+}
+
+/* ---------- header ---------- */
+function renderHeader(){
+  const m = month(), dr = curDriver();
+  document.getElementById('hdrName').textContent = dr.name;
+  let sub;
+  if (dr.group === 'fixed') sub = '고정배차 · 차량 ' + dr.vehicle;
+  else if (/^\d+$/.test(dr.vehicle)) sub = 'SP 예비 · 차량 ' + dr.vehicle;
+  else sub = 'SP 예비';
+  document.getElementById('hdrSub').textContent = sub;
+  const sel = document.getElementById('monthSel');
+  if (MONTHS.length > 1){
+    sel.hidden = false;
+    if (!sel.options.length){
+      MONTHS.forEach((mm, i) => {
+        const o = document.createElement('option');
+        o.value = String(i);
+        o.textContent = mm.title;
+        sel.appendChild(o);
+      });
+    }
+    sel.value = String(state.m);
+  } else {
+    sel.hidden = true;
+  }
+}
+
+/* ---------- tab 1: 내 근무 ---------- */
+function badgeHtml(info, cls){
+  return '<span class="badge ' + info.kind + (cls ? ' ' + cls : '') + '">' + esc(info.kind === 'purple' ? ('보라 ' + info.text) : info.text) + '</span>';
+}
+function smallBadge(info){
+  return '<span class="badge ' + info.kind + '">' + esc(info.text) + '</span>';
+}
+
+function renderHero(){
+  const m = month(), dr = curDriver(), day = state.date;
+  const info = dayInfo(dr, day);
+  const mate = mateOf(dr);
+  const wd = wdOf(day);
+  const today = todayInMonth();
+  let html = '';
+  html += '<div class="hero-head"><div>';
+  html += '<div class="hero-date">' + dateLabel(day) + '<span class="hero-wd">' + wdName(day) + '</span></div>';
+  html += '<div class="hero-who">' + esc(dr.name) + ' 님' + (dr.group === 'sp' ? ' · SP 예비' : ' · 고정배차') + '</div>';
+  html += '</div>' + (day === today ? '<span class="hero-tag">오늘</span>' : '') + '</div>';
+
+  html += '<div class="hero-main">';
+  html += '<div class="hero-badge ' + info.kind + '">' + esc(info.kind === 'purple' ? ('보라 ' + info.text) : info.text) + '</div>';
+  html += '<div class="hero-side">';
+  if (/^\d+$/.test(dr.vehicle)) html += '<div class="hero-veh">차량 ' + esc(dr.vehicle) + '</div>';
+  else html += '<div class="hero-veh">' + esc(dr.vehicle) + '</div>';
+  if (info.work){
+    html += '<div class="hero-seq">' + info.seq + '번 순번' + (info.red ? '<span class="redtag">빨간 표시</span>' : '') + '</div>';
+  } else if (info.purple){
+    html += '<div class="hero-seq">순번 없음</div>';
+  } else {
+    html += '<div class="hero-seq">' + (info.kind === 'leave' ? '연차' : '근무 없음') + '</div>';
+  }
+  html += '</div></div>';
+
+  html += '<div class="hero-foot">';
+  if (mate){
+    const mi = dayInfo(mate, day);
+    html += '<div class="hero-line"><span class="hk">맞교대</span><span class="hv">' + esc(mate.name) + ' ' + smallBadge(mi) + (mi.work ? ' 근무' : '') + '</span></div>';
+  }
+  if (dr.note){
+    html += '<div class="hero-line"><span class="hk">비고</span><span class="hv">' + esc(dr.note) + '</span></div>';
+  }
+  html += '</div>';
+  document.getElementById('hero').innerHTML = html;
+}
+
+function renderStrip(){
+  const dr = curDriver(), today = todayInMonth(), m = month();
+  const days = [];
+  for (let d = state.date; d <= Math.min(m.days, state.date + 2); d++) days.push(d);
+  let html = '';
+  days.forEach(d => {
+    const info = dayInfo(dr, d);
+    const wd = wdOf(d);
+    let rel;
+    if (today && d === today) rel = '오늘';
+    else if (d === state.date) rel = today ? '오늘' : '선택한 날';
+    else if (d === state.date + 1) rel = '내일';
+    else rel = '모레';
+    html += '<button type="button" class="tile' + (d === state.date ? ' sel' : '') + '" data-date="' + d + '" aria-label="' + dateLabel(d) + ' ' + wdName(d) + '">';
+    html += '<span class="tile-rel">' + rel + '</span>';
+    html += '<span class="tile-date"><span class="' + (wd === 0 ? 'sun' : wd === 6 ? 'sat' : '') + '">' + d + '일 ' + wdShort(d) + '</span></span>';
+    html += '<span class="badge ' + info.kind + '">' + esc(info.text) + '</span>';
+    html += '<span class="tile-seq">' + (info.work ? info.seq + '번 순번' : (info.kind === 'leave' ? '연차' : info.kind === 'purple' ? '보라 ' + info.text : '휴무')) + '</span>';
+    html += '</button>';
+  });
+  document.getElementById('strip').innerHTML = html;
+}
+
+function renderCalendar(){
+  const m = month(), dr = curDriver(), today = todayInMonth();
+  document.getElementById('calTitle').textContent = m.year + '년 ' + m.month + '월';
+  let wdHtml = '';
+  WD.forEach((w, i) => { wdHtml += '<span class="' + (i === 0 ? 'sun' : i === 6 ? 'sat' : '') + '">' + w + '</span>'; });
+  document.getElementById('calWd').innerHTML = wdHtml;
+
+  const first = wdOf(1);
+  let html = '';
+  for (let i = 0; i < first; i++) html += '<span class="cal-cell blank" aria-hidden="true"></span>';
+  for (let d = 1; d <= m.days; d++){
+    const info = dayInfo(dr, d);
+    const wd = wdOf(d);
+    let cls = 'cal-cell';
+    if (wd === 0) cls += ' sun';
+    if (wd === 6) cls += ' sat';
+    if (d === state.date) cls += ' sel';
+    if (d === today) cls += ' is-today';
+    if (!info.work) cls += ' offday';
+    const seqTxt = info.work ? info.seq + '번' : (info.purple ? '' : '');
+    html += '<button type="button" class="' + cls + '" data-date="' + d + '" aria-pressed="' + (d === state.date) + '" aria-label="' + dateLabel(d) + ' ' + wdName(d) + ' ' + (info.kind === 'purple' ? '보라 ' + info.text : info.text) + '">';
+    html += '<span class="dnum">' + d + '</span>';
+    html += '<span class="badge ' + info.kind + '">' + esc(info.text) + '</span>';
+    html += '<span class="cseq">' + (seqTxt || (info.kind === 'purple' ? '보라' : '&nbsp;')) + '</span>';
+    html += '</button>';
+  }
+  document.getElementById('cal').innerHTML = html;
+}
+
+function renderSummary(){
+  const dr = curDriver(), t = totals(dr);
+  let html = '<div class="sum-title">' + esc(dr.name) + ' · ' + month().month + '월 한 달 요약</div>';
+  html += '<div class="sum-grid">';
+  html += '<div class="sum-item am"><span class="sv">' + t.am + '<span class="u">일</span></span><span class="sl">오전</span></div>';
+  html += '<div class="sum-item pm"><span class="sv">' + t.pm + '<span class="u">일</span></span><span class="sl">오후</span></div>';
+  html += '<div class="sum-item"><span class="sv">' + t.off + '<span class="u">일</span></span><span class="sl">휴무</span></div>';
+  html += '<div class="sum-item"><span class="sv">' + t.work + '<span class="u">일</span></span><span class="sl">총 근무</span></div>';
+  html += '</div>';
+  if (t.leave > 0 || t.purple > 0){
+    html += '<div class="sum-grid extra">';
+    if (t.leave > 0) html += '<div class="sum-item leave"><span class="sv">' + t.leave + '<span class="u">일</span></span><span class="sl">연차</span></div>';
+    if (t.purple > 0) html += '<div class="sum-item purple"><span class="sv">' + t.purple + '<span class="u">일</span></span><span class="sl">보라 표시(1·2)</span></div>';
+    html += '</div>';
+  }
+  document.getElementById('sumCard').innerHTML = html;
+
+  const note = document.getElementById('spNote');
+  const dr2 = curDriver();
+  note.className = 'note' + (dr2.group === 'sp' ? '' : ' calm');
+  document.getElementById('spNoteText').innerHTML = '<strong>SP(예비포함) 운전자</strong>는 1주 단위 확정배차이며 내주 배차는 변동될 수 있으니 매주 배차를 확인하세요.';
+}
+
+function renderMine(){
+  renderHero();
+  renderStrip();
+  renderCalendar();
+  renderSummary();
+}
+
+/* ---------- tab 2: 오늘 전체 ---------- */
+function renderAll(){
+  const m = month(), day = state.date, today = todayInMonth(), me = curDriver();
+  document.getElementById('allDate').textContent = dateLabel(day) + ' (' + wdShort(day) + ')';
+  const wd = wdOf(day);
+  const dateEl = document.getElementById('allDate');
+  dateEl.style.color = wd === 0 ? 'var(--sun)' : wd === 6 ? 'var(--sat)' : '';
+  document.getElementById('allSub').textContent = wdName(day) + (day === today ? ' · 오늘' : '');
+  document.getElementById('prevDay').disabled = day <= 1;
+  document.getElementById('nextDay').disabled = day >= m.days;
+
+  const am = [], pm = [], purple = [], off = [], leave = [];
+  m.drivers.forEach(dr => {
+    const info = dayInfo(dr, day);
+    const item = { dr, info };
+    if (info.ch === 'A') am.push(item);
+    else if (info.ch === 'B') pm.push(item);
+    else if (info.purple) purple.push(item);
+    else if (info.ch === 'L') leave.push(item);
+    else off.push(item);
+  });
+  const bySeq = (a, b) => (a.info.seq - b.info.seq) || String(a.dr.vehicle).localeCompare(String(b.dr.vehicle)) || (a.dr.crew - b.dr.crew);
+  am.sort(bySeq); pm.sort(bySeq); purple.sort(bySeq);
+  const offSort = (a, b) => String(a.dr.vehicle).localeCompare(String(b.dr.vehicle), 'ko', {numeric:true}) || (a.dr.crew - b.dr.crew);
+  off.sort(offSort); leave.sort(offSort);
+
+  function row(item){
+    const dr = item.dr, info = item.info;
+    const isMe = dr.id === me.id;
+    let chipCls = info.kind, chipTxt;
+    if (info.work) chipTxt = String(info.seq);
+    else if (info.purple) chipTxt = info.text;
+    else if (info.kind === 'leave') chipTxt = '연';
+    else chipTxt = '휴';
+    const veh = /^\d+$/.test(dr.vehicle) ? ('차량 ' + dr.vehicle) : dr.vehicle;
+    let html = '<div class="row' + (isMe ? ' hl' : '') + '"' + (isMe ? ' aria-current="true"' : '') + '>';
+    html += '<span class="rseq ' + chipCls + '">' + esc(chipTxt) + '</span>';
+    html += '<span class="rmain"><span class="rname">' + esc(dr.name) + '</span><span class="rsub">' + esc(veh) + '</span></span>';
+    if (isMe) html += '<span class="rtag me">내 근무</span>';
+    else if (info.kind === 'leave') html += '<span class="rtag red">연차</span>';
+    else if (info.red) html += '<span class="rtag red">순번 빨강</span>';
+    html += '</div>';
+    return html;
+  }
+  function group(title, dotCls, items, extra){
+    if (!items.length) return '';
+    let h = '<div class="group-head"><span class="dot ' + dotCls + '"></span><h2>' + title + '</h2><span class="gcount">' + items.length + '명' + (extra ? ' · ' + extra : '') + '</span></div>';
+    h += '<div class="rows">' + items.map(row).join('') + '</div>';
+    return '<div class="grp">' + h + '</div>';
+  }
+  let html = '';
+  html += group('오전 근무', 'am', am);
+  html += group('오후 근무', 'pm', pm);
+  html += group('보라 표시 (1·2)', 'purple', purple);
+  html += group('휴무', 'off', off.concat(leave), leave.length ? ('연차 ' + leave.length + '명 포함') : '');
+  document.getElementById('allGroups').innerHTML = html;
+}
+
+/* ---------- tab 3: 짝꿍/월간 비교 ---------- */
+function renderCompare(){
+  const m = month(), a = curDriver(), b = compareDriver(), today = todayInMonth();
+  const mate = mateOf(a);
+
+  let html = '<div class="cmp-people">';
+  html += '<div class="cp"><span class="cp-role">' + (a.id === state.driver ? '내 기사' : '왼쪽') + '</span><span class="cp-name">' + esc(a.name) + '</span><span class="cp-nums">오전 ' + totals(a).am + ' · 오후 ' + totals(a).pm + ' · 근무 ' + totals(a).work + '일</span></div>';
+  html += '<button type="button" class="cp" id="cmpPick" aria-haspopup="dialog"><span class="cp-role">' + (mate && mate.id === b.id ? '짝꿍 (차량 ' + esc(a.vehicle) + ')' : '비교 기사') + '</span><span class="cp-name">' + esc(b.name) + '</span><span class="cp-nums">오전 ' + totals(b).am + ' · 오후 ' + totals(b).pm + ' · 근무 ' + totals(b).work + '일</span><span class="cp-edit"><svg class="glyph" aria-hidden="true"><use href="#glyph-pencil"></use></svg>바꾸기</span></button>';
+  html += '</div>';
+
+  let together = 0, swapped = 0, same = 0, solo = 0, bothOff = 0;
+  for (let d = 1; d <= m.days; d++){
+    const ia = dayInfo(a, d), ib = dayInfo(b, d);
+    const wa = ia.work, wb = ib.work;
+    if (wa && wb){ together++; if (ia.ch !== ib.ch) swapped++; else same++; }
+    else if (!wa && !wb) bothOff++;
+    else solo++;
+  }
+  html += '<div class="cmp-facts">';
+  html += '<span>같이 근무 ' + together + '일</span>';
+  html += '<span>맞교대(오전↔오후) ' + swapped + '일</span>';
+  if (same) html += '<span>같은 근무 ' + same + '일</span>';
+  html += '<span>한 명만 근무 ' + solo + '일</span>';
+  html += '<span>둘 다 쉼 ' + bothOff + '일</span>';
+  html += '</div>';
+  document.getElementById('cmpTop').innerHTML = html;
+
+  let list = '<div class="cal-head" style="padding:2px 4px 6px"><h2>' + esc(a.name) + ' · ' + esc(b.name) + ' 1월 비교</h2><span class="cal-hint">' + m.days + '일</span></div>';
+  for (let d = 1; d <= m.days; d++){
+    const ia = dayInfo(a, d), ib = dayInfo(b, d);
+    const wd = wdOf(d);
+    const cls = 'cmp-date' + (wd === 0 ? ' sun' : wd === 6 ? ' sat' : '') + (d === today ? ' today' : '');
+    list += '<div class="cmp-row">';
+    list += '<span class="' + cls + '">' + d + '일<small>' + wdShort(d) + (d === today ? ' · 오늘' : '') + '</small></span>';
+    list += '<span class="cmp-cell">' + smallBadge(ia) + '<span class="cseq">' + (ia.work ? ia.seq + '번' : '') + '</span></span>';
+    list += '<span class="cmp-cell">' + smallBadge(ib) + '<span class="cseq">' + (ib.work ? ib.seq + '번' : '') + '</span></span>';
+    list += '</div>';
+  }
+  document.getElementById('cmpListCard').innerHTML = list;
+}
+
+/* ---------- tabs ---------- */
+function renderTabs(){
+  ['mine', 'all', 'compare'].forEach(t => {
+    const on = state.tab === t;
+    document.getElementById('tabBtn-' + t).setAttribute('aria-selected', on ? 'true' : 'false');
+    document.getElementById('tab-' + t).hidden = !on;
+  });
+}
+function renderMain(){
+  renderTabs();
+  if (state.tab === 'mine') renderMine();
+  else if (state.tab === 'all') renderAll();
+  else renderCompare();
+}
+
+/* ---------- driver sheet ---------- */
+function openSheet(kind){
+  state.sheet = kind;
+  const m = month(), cur = curDriver();
+  document.getElementById('sheetTitle').textContent = kind === 'compare' ? '비교할 기사 선택' : '기사 선택';
+  const selId = kind === 'compare' ? state.compare : state.driver;
+  const mate = kind === 'compare' ? mateOf(cur) : null;
+  function pick(dr){
+    const isSel = dr.id === selId;
+    let tag = '';
+    if (kind === 'compare' && mate && dr.id === mate.id) tag = '<span class="ptag pair">짝꿍</span>';
+    if (kind !== 'compare' && dr.id === state.driver) tag = '<span class="ptag me">내 기사</span>';
+    const veh = /^\d+$/.test(dr.vehicle) ? ('차량 ' + dr.vehicle) : dr.vehicle;
+    return '<button type="button" class="pick" data-pick="' + dr.id + '" aria-pressed="' + isSel + '">' +
+      '<span class="pn">' + esc(dr.name) + tag + '</span>' +
+      '<span class="ps">' + esc(veh) + '</span></button>';
+  }
+  let body = '';
+  body += '<h3 class="grp-title">고정배차 14명</h3><div class="pick-grid">' + m.drivers.filter(d => d.group === 'fixed').map(pick).join('') + '</div>';
+  body += '<h3 class="grp-title">SP 예비 7명</h3><div class="pick-grid">' + m.drivers.filter(d => d.group === 'sp').map(pick).join('') + '</div>';
+  document.getElementById('sheetBody').innerHTML = body;
+  document.getElementById('sheet').hidden = false;
+  document.getElementById('sheetBackdrop').hidden = false;
+}
+function closeSheet(){
+  state.sheet = null;
+  document.getElementById('sheet').hidden = true;
+  document.getElementById('sheetBackdrop').hidden = true;
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click', (e) => {
+  const t = e.target.closest ? e.target.closest('button') : null;
+  if (!t) return;
+
+  if (t.classList.contains('tab')){
+    state.tab = t.dataset.tab;
+    sset(sessionStorage, 'b3002.tab', state.tab);
+    renderMain();
+    return;
+  }
+  if (t.id === 'driverBtn'){ openSheet('driver'); return; }
+  if (t.id === 'sheetClose' || t.id === 'sheetBackdrop'){ closeSheet(); return; }
+  if (t.id === 'cmpPick'){ openSheet('compare'); return; }
+  if (t.id === 'prevDay'){ if (state.date > 1){ setDate(state.date - 1); } return; }
+  if (t.id === 'nextDay'){ if (state.date < month().days){ setDate(state.date + 1); } return; }
+  if (t.dataset && t.dataset.pick){
+    const id = t.dataset.pick;
+    if (state.sheet === 'compare'){
+      setCompare(id);
+      closeSheet();
+      renderMain();
+    } else {
+      setDriver(id);
+      closeSheet();
+    }
+    return;
+  }
+  if (t.dataset && t.dataset.date){
+    setDate(parseInt(t.dataset.date, 10));
+    return;
+  }
+});
+
+function setDate(d){
+  const m = month();
+  if (!(d >= 1 && d <= m.days)) return;
+  state.date = d;
+  sset(sessionStorage, 'b3002.date.' + m.key, String(d));
+  renderMain();
+}
+function setDriver(id){
+  const m = month();
+  if (!driverById(id)) return;
+  const prev = curDriver(), prevMate = mateOf(prev);
+  const followMate = !!(prevMate && state.compare === prevMate.id); /* 비교 기사가 직전 기사의 맞교대(기본값)였다면 새 기사의 맞교대를 따라간다 */
+  userPicked.driver = true;
+  state.driver = id;
+  const cur = curDriver(), mate = mateOf(cur);
+  if (followMate || state.compare === id || !driverById(state.compare)){
+    state.compare = mate ? mate.id : (m.drivers.find(d => d.id !== id) || cur).id;
+  }
+  persistPrefs();
+  renderHeader();
+  renderMain();
+}
+function setCompare(id){
+  if (!driverById(id) || id === state.driver) return;
+  userPicked.compare = true;
+  state.compare = id;
+  persistPrefs();
+}
+
+document.getElementById('monthSel').addEventListener('change', (e) => {
+  const i = parseInt(e.target.value, 10) || 0;
+  if (MONTHS[i]){ state.m = i; initState(); renderHeader(); renderMain(); }
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && state.sheet) closeSheet();
+});
+
+/* ---------- boot ---------- */
+initState();
+renderHeader();
+renderMain();
+restoreFromIdb();
+</script>
+</body>
+</html>
