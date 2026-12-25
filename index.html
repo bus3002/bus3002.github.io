@@ -13,6 +13,7 @@
 <title>3002번 근무표</title>
 <style>
 :root{
+  color-scheme: light dark;
   --ground:#F6F7F9; --card:#FFFFFF; --fill:#F1F3F5;
   --text:#111214; --quiet:#5C626B; --faint:#8F96A0;
   --key:#111214; --on-key:#FFFFFF;
@@ -28,7 +29,9 @@
 }
 @media (prefers-color-scheme: dark){
   :root{
+    color-scheme: dark;
     --ground:#101114; --card:#1B1D22; --fill:rgb(255 255 255 / .07);
+    --am-bg:#FFD400; --am-fg:#1A1500;
     --text:#F4F5F7; --quiet:#B6BAC4; --faint:#7E8490;
     --key:#F4F5F7; --on-key:#111214;
     --sun:#FF7B72; --sat:#7DB8FF;
@@ -225,6 +228,18 @@ section{display:flex; flex-direction:column; gap:12px; min-width:0}
   .sum-item.am .sv{color:#FFD400}
   .sum-item.pm .sv{color:#7EC8FF}
   .sum-item.purple .sv{color:#CBA6FF}
+}
+/* ---------- keep brand colours under forced dark / auto dark ---------- */
+.badge.am,.hero-badge.am,.dot.am,.row .rseq.am,
+.badge.pm,.hero-badge.pm,
+.tab.on,.tab[aria-selected="true"],
+.sum-item.am .sv,.hero{
+  forced-color-adjust:none;
+  -webkit-forced-color-adjust:none;
+}
+@media (prefers-color-scheme: dark){
+  .hero-badge.am,.badge.am,.row .rseq.am,.dot.am{background:#FFD400 !important; color:#1A1500 !important}
+  .hero-badge.pm,.badge.pm,.row .rseq.pm,.dot.pm{background:#7EC8FF !important; color:#04213A !important}
 }
 
 /* ---------- note ---------- */
